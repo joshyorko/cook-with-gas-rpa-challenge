@@ -15,20 +15,20 @@ Welcome to **Cook With Gas**, an RPA (Robotic Process Automation) challenge proj
 
 ### 1. Prerequisites
 
-- [Robocorp Code extension for VS Code](https://robocorp.com/docs/developer-tools/visual-studio-code/extension-features)
-- Or [RCC CLI](https://github.com/robocorp/rcc?tab=readme-ov-file#getting-started) for running from the command line
+Install the [RCC release](https://github.com/joshyorko/rcc/releases) pinned in
+[`rcc.env`](rcc.env) and put `rcc` on your PATH. The project launcher checks
+the version before running RCC. The Prefect flow uses the same launcher.
 
 ### 2. Run the Bot
 
-Using VS Code:
-```
-# Open the repo and use the Robocorp side panel to run the task.
+From the project root in a POSIX shell (including the VS Code terminal), run
+
+```sh
+./rccw version
+./rccw run -t CookingWithGas
 ```
 
-Using RCC:
-```
-rcc run
-```
+Running `rcc` directly bypasses the version check.
 
 ### 3. See Results
 
@@ -36,7 +36,12 @@ Check out `output/log.html` for a detailed run log and find your “congratulati
 
 ## 🧑‍💻 Dependencies
 
-Define everything in `conda.yaml` for robust, repeatable environments—no more dependency mess. Get the full power of [conda-forge](https://prefix.dev/channels/conda-forge) and [rpaframework](https://robocorp.com/docs/python/rpa-framework).
+[`conda.yaml`](conda.yaml) uses RCC’s uv-native shorthand. `uv-runtime` provides
+Python and `uv` installs the PyPI packages listed under `pip:`. RCC manages uv
+itself. The robot uses the individual Robocorp Tasks, Browser and Log packages.
+[Actions Robot Utils](https://github.com/joshyorko/actions/tree/community/robot-utils)
+reports progress through Robocorp Log. The task suppresses variable tracing
+while it processes workbook rows.
 
 ## 🔥 How it Works
 

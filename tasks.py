@@ -3,13 +3,15 @@ from pathlib import Path
 import json
 
 import requests
-from robocorp import browser
+from actions.robot_utils import RobotLog
+from robocorp import browser, log
 from robocorp.tasks import task
 from RPA.Excel.Files import Files as Excel
 
 FILE_NAME = "challenge.xlsx"
 EXCEL_URL = f"https://rpachallenge.com/assets/downloadFiles/{FILE_NAME}"
 OUTPUT_DIR = Path(os.getenv("ROBOT_ARTIFACTS", "output"))
+logger = RobotLog()
 
 
 @task
@@ -25,8 +27,8 @@ def solve_challenge():
         screenshot="only-on-failure",
         headless=True,
     )
-    try:
-        # Reads a table from an Excel file hosted online.
+    logger.info("Downloading the challenge workbook")
+    with log.suppress_variables():
         excel_file = download_file(
             EXCEL_URL, target_dir=OUTPUT_DIR, target_filename=FILE_NAME
         )
@@ -37,16 +39,13 @@ def solve_challenge():
         # Convert Table to a list of dictionaries for JSON serialization
         list_of_rows = [dict(row) for row in rows]
 
-        # Surf the automation challenge website and fill in information from the table
-        #  extracted above.
+        logger.info("Submitting %d challenge rows", len(list_of_rows))
         page = browser.goto("https://rpachallenge.com/")
         page.click("button:text('Start')")
         fill_all_forms_at_once(list_of_rows, page=page)
         element = page.locator("css=div.congratulations")
         browser.screenshot(element)
-    finally:
-        # A place for teardown and cleanups. (Playwright handles browser closing)
-        print("Automation finished!")
+    logger.info("Captured the challenge result")
 
 
 def download_file(url: str, *, target_dir: Path, target_filename: str) -> Path:

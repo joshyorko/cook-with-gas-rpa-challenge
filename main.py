@@ -6,6 +6,7 @@
 # ]
 # ///
 
+from pathlib import Path
 from typing import Union, Dict, Any, Optional
 import requests
 from prefect import task, flow
@@ -16,7 +17,8 @@ import subprocess
 
 @task(retries=0, log_prints=True)
 def run_rpa_challenge():
-    subprocess.run(["rcc", "run", "-t", "CookingWithGas"], check=True)
+    launcher = Path(__file__).resolve().with_name("rccw")
+    subprocess.run([launcher, "run", "-t", "CookingWithGas"], check=True)
 
 # @task(retries=0, log_prints=True)
 # def runProducer():

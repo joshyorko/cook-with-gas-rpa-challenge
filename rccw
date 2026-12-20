@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")"
+. ./rcc.env
+
+if ! command -v rcc >/dev/null 2>&1; then
+    echo "Install RCC $RCC_VERSION from https://github.com/joshyorko/rcc/releases/tag/$RCC_VERSION" >&2
+    exit 127
+fi
+actual=$(rcc version)
+if [ "$actual" != "$RCC_VERSION" ]; then
+    echo "Expected RCC $RCC_VERSION (rcc.env), found $actual on PATH." >&2
+    exit 1
+fi
+exec rcc "$@"

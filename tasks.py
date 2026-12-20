@@ -46,15 +46,17 @@ def solve_challenge():
 
         logger.info("Submitting %d challenge rows", len(rows))
         page = browser.goto("https://rpachallenge.com/")
-        page.click("button:text('Start')")
-        for number, row in enumerate(rows, 1):
-            fill_form(page, {key.strip(): value for key, value in row.items()})
-            logger.info("Completed form %d of %d", number, len(rows))
-            browser.screenshot(page.locator("form:has(input[type='submit'])"))
-            page.locator("input[type='submit']").click()
-
-        element = page.locator("css=div.congratulations")
-        browser.screenshot(element)
+        submit_forms(page, rows)
+        result = page.locator("div.congratulations")
+        result.wait_for()
+        snapshots = page.locator("#challenge-snapshots")
+        try:
+            for index in range(len(rows)):
+                logger.info("Completed form %d of %d", index + 1, len(rows))
+                browser.screenshot(snapshots.locator("form").nth(index))
+        finally:
+            snapshots.evaluate("node => node.remove()")
+        browser.screenshot(result)
     logger.info("Captured the challenge result")
 
 
@@ -80,9 +82,33 @@ def download_file(url: str, *, target_dir: Path, target_filename: str) -> Path:
     return local_file
 
 
-def fill_form(page: browser.Page, row: dict) -> None:
-    for column, field in FORM_FIELDS.items():
-        value = row[column]
-        page.locator(f"input[ng-reflect-name='{field}']").fill(
-            "" if value is None else str(value)
-        )
+def submit_forms(page: browser.Page, rows) -> None:
+    """Keep the timed rounds in one browser call. Render the clones after submission."""
+    records = [{key.strip(): value for key, value in row.items()} for row in rows]
+    page.get_by_role("button", name="Start", exact=True).evaluate(
+        """(start, {fields, records}) => {
+            const snapshots = document.createElement("div");
+            snapshots.id = "challenge-snapshots";
+            snapshots.inert = true;
+            const submitSelector = "input[type=submit]";
+            const firstForm = document.querySelector(submitSelector).form;
+            snapshots.style.cssText = "position:absolute; top:100vh; left:0; background:white";
+            snapshots.style.width = firstForm.getBoundingClientRect().width + "px";
+            const selectors = Object.entries(fields).map(([column, field]) =>
+                [column, `input[ng-reflect-name="${field}"]`]
+            );
+
+            start.click();
+            for (const record of records) {
+                const submit = document.querySelector(submitSelector);
+                const form = submit.form;
+                for (const [column, selector] of selectors) {
+                    form.querySelector(selector).value = record[column] ?? "";
+                }
+                snapshots.append(form.cloneNode(true));
+                submit.click();
+            }
+            document.body.append(snapshots);
+        }""",
+        {"fields": FORM_FIELDS, "records": records},
+    )

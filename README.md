@@ -9,7 +9,7 @@ Welcome to **Cook With Gas**, an RPA (Robotic Process Automation) challenge proj
 - Downloads an Excel file from rpachallenge.com.
 - Reads the records with the help of RPA.Excel.Files.
 - Uses Robocorp’s browser library (powered by Playwright) to fill out all challenge entries, lightning-fast.
-- Takes a victory screenshot and saves results in the `output` folder.
+- Captures each filled form before submission and the final challenge result.
 
 ## 🚀 Quick Start
 
@@ -32,7 +32,9 @@ Running `rcc` directly bypasses the version check.
 
 ### 3. See Results
 
-Check out `output/log.html` for a detailed run log and find your “congratulations” screenshot in the same folder!
+Open `output/log.html` to see each numbered form screenshot and the final
+“congratulations” screenshot. The images show the entered values, so review
+the report before sharing it.
 
 ## 🧑‍💻 Dependencies
 
@@ -49,7 +51,7 @@ while it processes workbook rows.
   - Downloads the challenge Excel file.
   - Reads the data.
   - Automates the form filling with Playwright.
-  - Takes a screenshot upon success.
+  - Embeds screenshots of the filled forms and final score in the run log.
 
 - Orchestrated by Prefect Flows in `main.py` for easy management.
 

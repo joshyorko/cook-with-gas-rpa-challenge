@@ -1,6 +1,5 @@
 import os
 from pathlib import Path
-import json
 
 import requests
 from actions.robot_utils import RobotLog
@@ -12,6 +11,15 @@ FILE_NAME = "challenge.xlsx"
 EXCEL_URL = f"https://rpachallenge.com/assets/downloadFiles/{FILE_NAME}"
 OUTPUT_DIR = Path(os.getenv("ROBOT_ARTIFACTS", "output"))
 logger = RobotLog()
+FORM_FIELDS = {
+    "First Name": "labelFirstName",
+    "Last Name": "labelLastName",
+    "Company Name": "labelCompanyName",
+    "Role in Company": "labelRole",
+    "Address": "labelAddress",
+    "Email": "labelEmail",
+    "Phone Number": "labelPhone",
+}
 
 
 @task
@@ -25,7 +33,7 @@ def solve_challenge():
     browser.configure(
         browser_engine="chromium",
         screenshot="only-on-failure",
-        headless=True,
+        headless=False,
     )
     logger.info("Downloading the challenge workbook")
     with log.suppress_variables():
@@ -36,13 +44,15 @@ def solve_challenge():
         excel.open_workbook(str(excel_file))
         rows = excel.read_worksheet_as_table("Sheet1", header=True)
 
-        # Convert Table to a list of dictionaries for JSON serialization
-        list_of_rows = [dict(row) for row in rows]
-
-        logger.info("Submitting %d challenge rows", len(list_of_rows))
+        logger.info("Submitting %d challenge rows", len(rows))
         page = browser.goto("https://rpachallenge.com/")
         page.click("button:text('Start')")
-        fill_all_forms_at_once(list_of_rows, page=page)
+        for number, row in enumerate(rows, 1):
+            fill_form(page, {key.strip(): value for key, value in row.items()})
+            logger.info("Completed form %d of %d", number, len(rows))
+            browser.screenshot(page.locator("form:has(input[type='submit'])"))
+            page.locator("input[type='submit']").click()
+
         element = page.locator("css=div.congratulations")
         browser.screenshot(element)
     logger.info("Captured the challenge result")
@@ -70,34 +80,9 @@ def download_file(url: str, *, target_dir: Path, target_filename: str) -> Path:
     return local_file
 
 
-def fill_all_forms_at_once(rows: list, *, page: browser.Page):
-    """
-    Fills and submits all forms using a single JavaScript injection for max speed.
-    """
-    # Convert all row data to a JSON string to be injected into the browser
-    all_rows_json = json.dumps(rows)
-
-    js_code = f"""
-    const fieldMap = {{
-        "First Name": "labelFirstName",
-        "Last Name": "labelLastName",
-        "Company Name": "labelCompanyName",
-        "Role in Company": "labelRole",
-        "Address": "labelAddress",
-        "Email": "labelEmail",
-        "Phone Number": "labelPhone",
-    }};
-    const allRows = {all_rows_json};
-
-    for (const row of allRows) {{
-        for (const [key, ngName] of Object.entries(fieldMap)) {{
-            const el = document.querySelector(`input[ng-reflect-name='${{ngName}}']`);
-            if (el) {{
-                el.value = row[key] || '';
-            }}
-        }}
-        document.querySelector("input[type='submit']").click();
-    }}
-    """
-    page.evaluate(js_code)
-    return []
+def fill_form(page: browser.Page, row: dict) -> None:
+    for column, field in FORM_FIELDS.items():
+        value = row[column]
+        page.locator(f"input[ng-reflect-name='{field}']").fill(
+            "" if value is None else str(value)
+        )
